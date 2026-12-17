@@ -1,17 +1,84 @@
 import { useEffect, useState } from 'react'
-import { X, Download, FileText } from './Icons'
-import { downloadMaterial, getMaterialFile } from '../services/documents'
+import { X, Download, FileText, ExternalLink } from './Icons'
+import { downloadMaterial, getMaterialFile, makePdf } from '../services/documents'
 import { useAuth } from '../context/AuthContext'
 import { useContent } from '../context/ContentContext'
 
-export default function PreviewModal({item,onClose}){
- const {user}=useAuth(),{materials}=useContent()
- const [fileUrl,setFileUrl]=useState('')
- useEffect(()=>{
-  let active=true,url=''
-  if(item?.uploaded&&(item?.storageKey||item?.apiBacked))getMaterialFile(item).then(file=>{if(file&&active){url=URL.createObjectURL(file);setFileUrl(url)}}).catch(()=>{})
-  return()=>{active=false;if(url)URL.revokeObjectURL(url);setFileUrl('')}
- },[item])
- if(!item)return null
- return <div className="modal-backdrop" onMouseDown={e=>e.target===e.currentTarget&&onClose()}><section className="preview-modal"><header><div className="preview-heading"><div className="material-icon"><FileText size={19}/></div><div><b>{item.title}</b><span>{item.course} | {item.pages} pages</span></div></div><button className="icon-button" onClick={onClose} aria-label="Close preview"><X size={20}/></button></header>{fileUrl?<iframe className="uploaded-pdf-preview" src={fileUrl} title={`Preview: ${item.title}`}/>:<div className="preview-page"><span className="preview-brand">learn<span>hub</span></span><div className="preview-file-icon"><FileText size={36}/></div><h2>{item.title}</h2><p>{item.course} | {item.code}</p><div className="preview-rule"/><p className="preview-copy">Your sample study resource is ready. Download the PDF to keep it handy for your next study session.</p><span className="preview-pages">{item.type} | {item.pages} pages | {item.size}</span></div>}<footer><button className="button-secondary" onClick={onClose}>Close preview</button><button className="button-primary" onClick={()=>downloadMaterial(item,user,materials.filter(resource=>resource.code===item.code).length)}><Download size={16}/> Download PDF</button></footer></section></div>
+export default function PreviewModal({ item, onClose }) {
+  const { user } = useAuth()
+  const { materials } = useContent()
+  const [fileUrl, setFileUrl] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [previewError, setPreviewError] = useState('')
+
+  useEffect(() => {
+    if (!item) return undefined
+
+    let active = true
+    let objectUrl = ''
+    setFileUrl('')
+    setPreviewError('')
+    setLoading(true)
+
+    async function loadPreview() {
+      try {
+        let file = await getMaterialFile(item)
+
+        // Seed catalog entries have no uploaded file yet. Give them a real,
+        // viewable PDF sample instead of the decorative preview card.
+        if (!file && !item.uploaded) {
+          file = makePdf(item.title, [
+            `${item.course} | ${item.code}`,
+            `${item.type} | ${item.pages} pages`,
+            'LearnHub sample document',
+            '',
+            'The original PDF has not been uploaded yet.',
+          ])
+        }
+        if (!file) throw new Error('The PDF file is not available.')
+
+        objectUrl = URL.createObjectURL(file)
+        if (active) setFileUrl(objectUrl)
+      } catch {
+        if (active) setPreviewError('This PDF could not be opened. Try downloading it or ask an administrator to upload it again.')
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+
+    loadPreview()
+    return () => {
+      active = false
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [item])
+
+  if (!item) return null
+
+  return (
+    <div className="modal-backdrop" onMouseDown={event => event.target === event.currentTarget && onClose()}>
+      <section className="preview-modal" role="dialog" aria-modal="true" aria-label={`Preview ${item.title}`}>
+        <header>
+          <div className="preview-heading">
+            <div className="material-icon"><FileText size={19} /></div>
+            <div><b>{item.title}</b><span>{item.course} | {item.pages} pages</span></div>
+          </div>
+          <button type="button" className="icon-button" onClick={onClose} aria-label="Close preview"><X size={20} /></button>
+        </header>
+
+        {fileUrl
+          ? <iframe className="uploaded-pdf-preview" src={fileUrl} title={`PDF preview: ${item.title}`} />
+          : <div className="preview-load-state" role={previewError ? 'alert' : 'status'}>
+              <FileText size={24} />
+              <span>{previewError || (loading ? 'Opening PDF...' : 'Preparing PDF preview...')}</span>
+            </div>}
+
+        <footer>
+          <button type="button" className="button-secondary" onClick={onClose}>Close preview</button>
+          {fileUrl && <a className="button-secondary preview-open-link" href={fileUrl} target="_blank" rel="noreferrer"><ExternalLink size={15} /> Open PDF</a>}
+          <button type="button" className="button-primary" onClick={() => downloadMaterial(item, user, materials.filter(resource => resource.code === item.code).length)}><Download size={16} /> Download PDF</button>
+        </footer>
+      </section>
+    </div>
+  )
 }
