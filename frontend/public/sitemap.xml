@@ -1,6 +1,62 @@
+
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+
   <url>
     <loc>https://www.learnhubs.in/</loc>
   </url>
+
+  <url>
+    <loc>https://www.learnhubs.in/courses</loc>
+  </url>
+
+  <url>
+    <loc>https://www.learnhubs.in/courses/math-2</loc>
+  </url>
+
+  <url>
+    <loc>https://www.learnhubs.in/courses/data-structures</loc>
+  </url>
+
+  <url>
+    <loc>https://www.learnhubs.in/courses/electrical</loc>
+  </url>
+
+  <url>
+    <loc>https://www.learnhubs.in/courses/dbms</loc>
+  </url>
+
+  <url>
+    <loc>https://www.learnhubs.in/courses/physics</loc>
+  </url>
+
+  <url>
+    <loc>https://www.learnhubs.in/courses/operating-systems</loc>
+  </url>
+
+  <url>
+    <loc>https://www.learnhubs.in/courses/signals</loc>
+  </url>
+
+  <url>
+    <loc>https://www.learnhubs.in/courses/software-eng</loc>
+  </url>
+
+  <url>
+    <loc>https://www.learnhubs.in/quantum</loc>
+  </url>
+
+  <url>
+    <loc>https://www.learnhubs.in/materials</loc>
+  </url>
+
+  <url>
+    <loc>https://www.learnhubs.in/papers</loc>
+  </url>
+
+ <url>
+    <loc>https://www.learnhubs.in/courses</loc>
+ <url/>
+
+
 </urlset>
