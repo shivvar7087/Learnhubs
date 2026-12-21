@@ -1,3 +1,4 @@
+# Public pages are crawlable; private account pages use a noindex meta tag.
 User-agent: *
 Allow: /
 
