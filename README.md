@@ -106,6 +106,7 @@ The workflow in `.github/workflows/deploy-pages.yml` installs and builds from `f
 | `/profile` | Student profile |
 | `/login` and `/signup` | Sign-in and student registration |
 | `/forgot-password` | Password-reset screen (reset is not connected) |
+| `/admin/login` | Administrator sign-in |
 | `/admin` | Admin content studio |
 
 ## Create an administrator
@@ -119,6 +120,7 @@ python -m app.create_admin admin@example.com
 ```
 
 The command prompts for a password of at least 12 characters. Admin-only write operations are also enforced by the API.
+Sign in at `/admin/login`; opening `/admin` without an administrator session redirects there.
 
 ## Project structure
 

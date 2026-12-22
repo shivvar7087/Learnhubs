@@ -17,13 +17,14 @@ import { ContentProvider } from './context/ContentContext'
 function AdminOnly() {
   const { user, authReady } = useAuth()
   if (!authReady) return <div className="page-loading" role="status">Checking your account…</div>
-  return user?.isAdmin ? <Admin/> : <Navigate to="/dashboard" replace/>
+  return user?.isAdmin ? <Admin/> : <Navigate to="/admin/login" replace/>
 }
 
 export default function App() {
   return <ThemeProvider><AuthProvider><ContentProvider><Routes>
     <Route path="/" element={<Home/>}/>
     <Route path="/login" element={<Auth/>}/>
+    <Route path="/admin/login" element={<Auth mode="admin"/>}/>
     <Route path="/signup" element={<Auth mode="signup"/>}/>
     <Route path="/forgot-password" element={<Auth mode="forgot"/>}/>
     <Route element={<StudentLayout/>}>
