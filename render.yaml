@@ -17,7 +17,7 @@ services:
       - key: JWT_SECRET_KEY
         generateValue: true
       - key: FRONTEND_ORIGINS
-        value: https://shivvar7087.github.io,http://localhost:5173,http://127.0.0.1:5173
+        value: https://www.learnhubs.in,https://learnhubs.in,https://shivvar7087.github.io,http://localhost:5173,http://127.0.0.1:5173
       - key: UPLOAD_DIR
         value: /var/data/uploads
       - key: JWT_ACCESS_TOKEN_EXPIRE_MINUTES
