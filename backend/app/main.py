@@ -121,7 +121,7 @@ def resource_json(item:Resource):
     return ResourceOut.model_validate(item)
 
 
-@app.get('/')
+@app.api_route('/', methods=['GET','HEAD'])
 def api_root():
     return {'service':'LearnHub API','docs':'/docs','health':'/api/health'}
 
