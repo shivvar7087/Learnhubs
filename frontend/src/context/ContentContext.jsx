@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { courses as seedCourses, materials as seedMaterials } from '../data/catalog'
-import { removeUploadedFile, saveUploadedFile } from '../services/fileStore'
+import { getUploadedFile, removeUploadedFile, saveUploadedFile } from '../services/fileStore'
 import { apiRequest } from '../services/api'
 import { useAuth } from './AuthContext'
 import { readUserData, writeUserData } from '../utils/userData'
@@ -11,9 +11,26 @@ const HIDDEN_KEY='learnhub-hidden-resources'
 const OVERRIDES_KEY='learnhub-resource-overrides'
 const CUSTOM_COURSES_KEY='learnhub-custom-courses'
 const HIDDEN_COURSES_KEY='learnhub-hidden-courses'
+const pendingUploadSyncs=new Map()
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}}
 const iconMap={sum:'∑',command:'⌘',bolt:'ϟ',database:'◫',atom:'◉',square:'▣',wave:'∿',diamond:'◇'}
 const normalizeCourse=course=>({...course,icon:iconMap[course.icon]||course.icon})
+
+function syncLocalUpload(item){
+ if(pendingUploadSyncs.has(item.id))return pendingUploadSyncs.get(item.id)
+ const task=(async()=>{
+  const file=await getUploadedFile(item.storageKey)
+  if(!file)return null
+  const form=new FormData()
+  form.append('title',item.title);form.append('course',item.course);form.append('code',item.code);form.append('type',item.type);form.append('paper_year',item.paperYear||'');form.append('file',file,item.fileName||'resource.pdf')
+  const saved=await apiRequest('/api/resources',{method:'POST',body:form})
+  await removeUploadedFile(item.storageKey).catch(()=>{})
+  return saved
+ })().catch(()=>null)
+ pendingUploadSyncs.set(item.id,task)
+ task.finally(()=>{if(pendingUploadSyncs.get(item.id)===task)pendingUploadSyncs.delete(item.id)})
+ return task
+}
 
 function initialResources(){
  const hidden=new Set(read(HIDDEN_KEY,[]))
@@ -41,8 +58,21 @@ export function ContentProvider({children}){
   Promise.all([apiRequest('/api/courses'),apiRequest('/api/resources')]).then(([courseData,resourceData])=>{
    if(!active)return
    setCourses(courseData.map(normalizeCourse))
-   setMaterials(resourceData)
    setApiConnected(true)
+   const localUploads=read(UPLOADS_KEY,[]).filter(item=>item.uploaded&&!item.apiBacked)
+   const syncUploads=async()=>{
+    const syncedIds=new Set()
+    for(const item of localUploads){
+     const saved=await syncLocalUpload(item)
+     if(saved){resourceData.unshift(saved);syncedIds.add(item.id)}
+    }
+    if(!active)return
+    const stillLocal=read(UPLOADS_KEY,[]).filter(item=>!syncedIds.has(item.id))
+    localStorage.setItem(UPLOADS_KEY,JSON.stringify(stillLocal))
+    const remoteIds=new Set(resourceData.map(item=>item.id))
+    setMaterials(current=>[...resourceData,...stillLocal.filter(item=>!remoteIds.has(item.id)),...current.filter(item=>item.apiBacked&&!remoteIds.has(item.id))])
+   }
+   syncUploads().catch(()=>{if(active)setMaterials(resourceData)})
   }).catch(()=>{if(active)setApiConnected(false)})
   return()=>{active=false}
  },[])
