@@ -66,6 +66,11 @@ export default function PreviewModal({ item, onClose }) {
           <button type="button" className="icon-button" onClick={onClose} aria-label="Close preview"><X size={20} /></button>
         </header>
 
+        {fileUrl && <div className="preview-mobile-open">
+          <a className="button-primary" href={fileUrl} target="_blank" rel="noreferrer"><ExternalLink size={16} /> Open PDF on this device</a>
+          <span>If the preview below doesn’t load, open the PDF in your browser.</span>
+        </div>}
+
         {fileUrl
           ? <iframe className="uploaded-pdf-preview" src={fileUrl} title={`PDF preview: ${item.title}`} />
           : <div className="preview-load-state" role={previewError ? 'alert' : 'status'}>
