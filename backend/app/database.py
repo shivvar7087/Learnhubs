@@ -15,7 +15,17 @@ for env_file in (project_root / ".env", project_root / "backend" / ".env"):
         key, value = line.split("=", 1)
         os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
 
-DATABASE_URL = os.getenv("DATABASE_URL") or "sqlite:///./learnhub.db"
+# DATABASE_URL = os.getenv("DATABASE_URL") or "sqlite:///./learnhub.db"
+
+
+DATABASE_URL = os.getenv("DATABASE_URL")
+
+if not DATABASE_URL:
+    if os.getenv("RENDER"):
+        raise RuntimeError(
+            "DATABASE_URL is required in production"
+        )
+    DATABASE_URL = "sqlite:///./learnhub.db"
 if DATABASE_URL.startswith("postgres://"):
     DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql+psycopg://", 1)
 elif DATABASE_URL.startswith("postgresql://"):
