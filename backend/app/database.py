@@ -1,9 +1,10 @@
-# 
+
 import os
 from pathlib import Path
 
 from dotenv import load_dotenv
 from sqlalchemy import create_engine
+from sqlalchemy.orm import DeclarativeBase
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 
@@ -26,4 +27,8 @@ elif DATABASE_URL.startswith("postgresql://"):
         "postgresql://", "postgresql+psycopg://", 1
     )
 
+class Base(DeclarativeBase):
+    pass
+
 engine = create_engine(DATABASE_URL, pool_pre_ping=True)
+
