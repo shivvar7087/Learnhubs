@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { X, Download, FileText, ExternalLink } from './Icons'
-import { downloadMaterial, getMaterialFile, makePdf } from '../services/documents'
+import { downloadMaterial, getMaterialFile } from '../services/documents'
 import { useAuth } from '../context/AuthContext'
 import { useContent } from '../context/ContentContext'
 
@@ -10,6 +10,8 @@ export default function PreviewModal({ item, onClose }) {
   const [fileUrl, setFileUrl] = useState('')
   const [loading, setLoading] = useState(false)
   const [previewError, setPreviewError] = useState('')
+  const [downloadError, setDownloadError] = useState('')
+  const [downloading, setDownloading] = useState(false)
 
   useEffect(() => {
     if (!item) return undefined
@@ -18,29 +20,17 @@ export default function PreviewModal({ item, onClose }) {
     let objectUrl = ''
     setFileUrl('')
     setPreviewError('')
+    setDownloadError('')
     setLoading(true)
 
     async function loadPreview() {
       try {
-        let file = await getMaterialFile(item)
-
-        // Seed catalog entries have no uploaded file yet. Give them a real,
-        // viewable PDF sample instead of the decorative preview card.
-        if (!file && !item.uploaded) {
-          file = makePdf(item.title, [
-            `${item.course} | ${item.code}`,
-            `${item.type} | ${item.pages} pages`,
-            'LearnHub sample document',
-            '',
-            'The original PDF has not been uploaded yet.',
-          ])
-        }
-        if (!file) throw new Error('The PDF file is not available.')
-
+        const file = await getMaterialFile(item)
         objectUrl = URL.createObjectURL(file)
         if (active) setFileUrl(objectUrl)
-      } catch {
-        if (active) setPreviewError('This PDF could not be opened. Try downloading it or ask an administrator to upload it again.')
+        else URL.revokeObjectURL(objectUrl)
+      } catch (error) {
+        if (active) setPreviewError(error.message || 'The PDF could not be opened.')
       } finally {
         if (active) setLoading(false)
       }
@@ -55,6 +45,18 @@ export default function PreviewModal({ item, onClose }) {
 
   if (!item) return null
 
+  const handleDownload = async () => {
+    setDownloading(true)
+    setDownloadError('')
+    try {
+      await downloadMaterial(item, user, materials.filter(resource => resource.code === item.code).length)
+    } catch (error) {
+      setDownloadError(error.message || 'The PDF could not be downloaded.')
+    } finally {
+      setDownloading(false)
+    }
+  }
+
   return (
     <div className="modal-backdrop" onMouseDown={event => event.target === event.currentTarget && onClose()}>
       <section className="preview-modal" role="dialog" aria-modal="true" aria-label={`Preview ${item.title}`}>
@@ -67,7 +69,7 @@ export default function PreviewModal({ item, onClose }) {
         </header>
 
         {fileUrl && <div className="preview-mobile-open">
-          <a className="button-primary" href={fileUrl} target="_blank" rel="noreferrer"><ExternalLink size={16} /> Open PDF on this device</a>
+          <a className="button-primary" href={fileUrl} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} /> Open PDF on this device</a>
           <span>If the preview below doesn’t load, open the PDF in your browser.</span>
         </div>}
 
@@ -80,8 +82,9 @@ export default function PreviewModal({ item, onClose }) {
 
         <footer>
           <button type="button" className="button-secondary" onClick={onClose}>Close preview</button>
-          {fileUrl && <a className="button-secondary preview-open-link" href={fileUrl} target="_blank" rel="noreferrer"><ExternalLink size={15} /> Open PDF</a>}
-          <button type="button" className="button-primary" onClick={() => downloadMaterial(item, user, materials.filter(resource => resource.code === item.code).length)}><Download size={16} /> Download PDF</button>
+          {fileUrl && <a className="button-secondary preview-open-link" href={fileUrl} target="_blank" rel="noopener noreferrer"><ExternalLink size={15} /> Open PDF</a>}
+          <button type="button" className="button-primary" onClick={handleDownload} disabled={downloading}><Download size={16} /> {downloading ? 'Downloading…' : 'Download PDF'}</button>
+          {downloadError && <span className="material-delete-error" role="alert">{downloadError}</span>}
         </footer>
       </section>
     </div>
