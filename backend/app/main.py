@@ -1,7 +1,6 @@
-import os
-import re
 from io import BytesIO
 from pathlib import Path
+from urllib.parse import quote
 from uuid import uuid4
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
@@ -22,11 +21,7 @@ from .rate_limits import limiter
 from .schemas import CourseCreate, CourseOut, ResourceOut, ResourceUpdate
 from .security import jwt_secret, require_admin
 from .seed import seed_database
-
-ROOT=Path(__file__).resolve().parents[1]
-upload_dir=Path(os.getenv('UPLOAD_DIR','./uploads'))
-if not upload_dir.is_absolute():upload_dir=ROOT/upload_dir
-upload_dir.mkdir(parents=True,exist_ok=True)
+from .storage import storage, storage_error
 
 app=FastAPI(title='LearnHub API',version='1.0.0')
 default_origins=['https://www.learnhubs.in','https://learnhubs.in','https://shivvar7087.github.io','http://localhost:5173','http://127.0.0.1:5173']
@@ -121,6 +116,23 @@ def resource_json(item:Resource):
     return ResourceOut.model_validate(item)
 
 
+def remove_resource_file(file_path: str | None) -> None:
+    if not file_path:
+        return
+    if file_path.startswith("resources/") and ".." not in Path(file_path).parts:
+        try:
+            storage.delete(file_path)
+        except Exception:
+            # The database row is already committed as deleted. Keep this
+            # cleanup best effort so a storage outage cannot undo that action.
+            pass
+        return
+    try:
+        Path(file_path).unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
 @app.api_route('/', methods=['GET','HEAD'])
 def api_root():
     return {'service':'LearnHub API','docs':'/docs','health':'/api/health'}
@@ -153,16 +165,17 @@ def create_course(payload:CourseCreate,admin=Depends(require_admin),db:Session=D
 
 
 @app.delete('/api/courses/{course_id}',status_code=204)
-def delete_course(course_id:str,admin=Depends(require_admin),db:Session=Depends(get_db)):
+async def delete_course(course_id:str,admin=Depends(require_admin),db:Session=Depends(get_db)):
     course=db.get(Course,course_id)
     if course is None:raise HTTPException(status_code=404,detail='Course not found.')
-    for resource in db.scalars(select(Resource).where(Resource.course==course.name)).all():
-        if resource.file_path:
-            try:Path(resource.file_path).unlink(missing_ok=True)
-            except OSError:pass
+    resources=db.scalars(select(Resource).where(Resource.course==course.name)).all()
+    file_paths=[resource.file_path for resource in resources if resource.file_path]
+    for resource in resources:
         db.delete(resource)
     db.delete(course)
     db.commit()
+    from starlette.concurrency import run_in_threadpool
+    for file_path in file_paths:await run_in_threadpool(remove_resource_file,file_path)
 
 
 @app.get('/api/resources',response_model=list[ResourceOut])
@@ -182,15 +195,18 @@ async def upload_resource(
     if len(contents)>MAX_PDF_BYTES:raise HTTPException(status_code=413,detail='PDF must be 20 MB or smaller.')
     from starlette.concurrency import run_in_threadpool
     pages=await run_in_threadpool(inspect_pdf,filename,file.content_type or '',contents)
-    safe_name=re.sub(r'[^a-zA-Z0-9._-]+','-',filename)
     resource_id=f"res-{uuid4().hex}"
-    path=upload_dir/f'{resource_id}-{safe_name}'
-    path.write_bytes(contents)
-    item=Resource(id=resource_id,title=title.strip(),course=course.strip(),code=code.strip().upper(),type=resource_type,paper_year=paper_year or '',pages=pages,date='Just added',size=f'{len(contents)/1024/1024:.2f} MB',file_name=filename,file_path=str(path),uploaded=True)
+    from starlette.concurrency import run_in_threadpool
+    try:file_path=await run_in_threadpool(storage.upload,resource_id,contents)
+    except Exception:raise storage_error()
+    item=Resource(id=resource_id,title=title.strip(),course=course.strip(),code=code.strip().upper(),type=resource_type,paper_year=paper_year or '',pages=pages,date='Just added',size=f'{len(contents)/1024/1024:.2f} MB',file_name=filename,file_path=file_path,uploaded=True)
     db.add(item)
     try:db.commit()
     except Exception:
-        db.rollback();path.unlink(missing_ok=True);raise
+        db.rollback()
+        try:await run_in_threadpool(storage.delete,file_path)
+        except Exception:pass
+        raise
     db.refresh(item)
     return resource_json(item)
 
@@ -216,35 +232,44 @@ async def replace_resource_file(request:Request,response:Response,resource_id:st
     if len(contents)>MAX_PDF_BYTES:raise HTTPException(status_code=413,detail='PDF must be 20 MB or smaller.')
     from starlette.concurrency import run_in_threadpool
     pages=await run_in_threadpool(inspect_pdf,filename,file.content_type or '',contents)
-    safe_name=re.sub(r'[^a-zA-Z0-9._-]+','-',filename)
-    path=upload_dir/f'{resource_id}-{uuid4().hex[:8]}-{safe_name}'
-    path.write_bytes(contents)
-    old_path=Path(item.file_path) if item.file_path else None
-    item.file_path=str(path);item.file_name=filename;item.size=f'{len(contents)/1024/1024:.2f} MB';item.pages=pages;item.uploaded=True
-    try:db.commit();db.refresh(item)
+    from starlette.concurrency import run_in_threadpool
+    try:new_path=await run_in_threadpool(storage.upload,resource_id,contents)
+    except Exception:raise storage_error()
+    old_path=item.file_path
+    item.file_path=new_path;item.file_name=filename;item.size=f'{len(contents)/1024/1024:.2f} MB';item.pages=pages;item.uploaded=True
+    try:db.commit()
     except Exception:
-        db.rollback();path.unlink(missing_ok=True);raise
-    if old_path:
-        try:old_path.unlink(missing_ok=True)
-        except OSError:pass
+        db.rollback()
+        try:await run_in_threadpool(storage.delete,new_path)
+        except Exception:pass
+        raise
+    db.refresh(item)
+    if old_path:await run_in_threadpool(remove_resource_file,old_path)
     return resource_json(item)
 
 
 @app.delete('/api/resources/{resource_id}',status_code=204)
-def delete_resource(resource_id:str,admin=Depends(require_admin),db:Session=Depends(get_db)):
+async def delete_resource(resource_id:str,admin=Depends(require_admin),db:Session=Depends(get_db)):
     item=db.get(Resource,resource_id)
     if item is None:raise HTTPException(status_code=404,detail='Resource not found.')
-    if item.file_path:
-        try:Path(item.file_path).unlink(missing_ok=True)
-        except OSError:pass
+    file_path=item.file_path
     db.delete(item)
     db.commit()
+    from starlette.concurrency import run_in_threadpool
+    await run_in_threadpool(remove_resource_file,file_path)
 
 
 @app.get('/api/resources/{resource_id}/file')
-def get_resource_file(resource_id:str,db:Session=Depends(get_db)):
+async def get_resource_file(resource_id:str,db:Session=Depends(get_db)):
     item=db.get(Resource,resource_id)
     if item is None:raise HTTPException(status_code=404,detail='Resource not found.')
-    path=Path(item.file_path) if item.file_path else None
-    if path is None or not path.is_file():raise HTTPException(status_code=404,detail='This is a sample resource without a stored PDF.')
+    if not item.file_path:raise HTTPException(status_code=404,detail='This is a sample resource without a stored PDF.')
+    if item.file_path.startswith('resources/'):
+        from starlette.concurrency import run_in_threadpool
+        try:contents=await run_in_threadpool(storage.download,item.file_path)
+        except Exception:raise storage_error()
+        download_name=Path(item.file_name or 'resource.pdf').name
+        return Response(content=contents,media_type='application/pdf',headers={'Content-Disposition':f"attachment; filename*=UTF-8''{quote(download_name)}"})
+    path=Path(item.file_path)
+    if not path.is_file():raise HTTPException(status_code=404,detail='This is a sample resource without a stored PDF.')
     return FileResponse(path,media_type='application/pdf',filename=item.file_name or path.name)

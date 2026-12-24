@@ -26,7 +26,7 @@ function syncLocalUpload(item){
   const saved=await apiRequest('/api/resources',{method:'POST',body:form})
   await removeUploadedFile(item.storageKey).catch(()=>{})
   return saved
- })().catch(()=>null)
+ })()
  pendingUploadSyncs.set(item.id,task)
  task.finally(()=>{if(pendingUploadSyncs.get(item.id)===task)pendingUploadSyncs.delete(item.id)})
  return task
@@ -52,6 +52,7 @@ export function ContentProvider({children}){
  const [materials,setMaterials]=useState(initialResources)
  const [courses,setCourses]=useState(initialCourses)
  const [apiConnected,setApiConnected]=useState(false)
+ const [uploadSyncError,setUploadSyncError]=useState('')
 
  useEffect(()=>{
   let active=true
@@ -63,8 +64,11 @@ export function ContentProvider({children}){
    const syncUploads=async()=>{
     const syncedIds=new Set()
     for(const item of localUploads){
-     const saved=await syncLocalUpload(item)
-     if(saved){resourceData.unshift(saved);syncedIds.add(item.id)}
+     try{
+      const saved=await syncLocalUpload(item)
+      if(saved){resourceData.unshift(saved);syncedIds.add(item.id)}
+      else setUploadSyncError('A saved PDF is missing from this device and could not be synchronized.')
+     }catch(error){setUploadSyncError(error.message||'A saved PDF could not be synchronized. It remains available on this device.')}
     }
     if(!active)return
     const stillLocal=read(UPLOADS_KEY,[]).filter(item=>!syncedIds.has(item.id))
@@ -166,6 +170,6 @@ export function ContentProvider({children}){
   setMaterials([...seedMaterials,...uploaded])
  }
 
- return <ContentContext.Provider value={{materials,addMaterial,updateMaterial,deleteMaterial,restoreSeedMaterials,courses,addCourse,deleteCourse,restoreSeedCourses,apiConnected}}>{children}</ContentContext.Provider>
+ return <ContentContext.Provider value={{materials,addMaterial,updateMaterial,deleteMaterial,restoreSeedMaterials,courses,addCourse,deleteCourse,restoreSeedCourses,apiConnected,uploadSyncError}}>{children}</ContentContext.Provider>
 }
 export const useContent=()=>useContext(ContentContext)

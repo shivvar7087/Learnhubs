@@ -7,10 +7,6 @@ services:
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /api/health
-    disk:
-      name: learnhub-uploads
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
       - key: DATABASE_URL
         sync: false
@@ -18,7 +14,11 @@ services:
         generateValue: true
       - key: FRONTEND_ORIGINS
         value: https://www.learnhubs.in,https://learnhubs.in,https://shivvar7087.github.io,http://localhost:5173,http://127.0.0.1:5173
-      - key: UPLOAD_DIR
-        value: /var/data/uploads
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        value: learnhubs-files
       - key: JWT_ACCESS_TOKEN_EXPIRE_MINUTES
         value: "60"
