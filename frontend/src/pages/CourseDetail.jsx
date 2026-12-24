@@ -15,7 +15,7 @@ export default function CourseDetail(){
  const {user}=useAuth()
  const {id}=useParams(),navigate=useNavigate(),course=courses.find(c=>c.id===id)
  const [enrolled,setEnrolled]=useState(()=>{const value=readUserData('learnhub-enrolled',user,[]);return Array.isArray(value)?value:[]})
- const [section,setSection]=useState('notes'),[preview,setPreview]=useState(null),[resourceSearch,setResourceSearch]=useState('')
+ const [section,setSection]=useState('notes'),[preview,setPreview]=useState(null),[resourceSearch,setResourceSearch]=useState(''),[downloadError,setDownloadError]=useState('')
  useEffect(()=>{if(course)recordLearningActivity(new Date(),user)},[course?.id,user?.email])
  if(!course)return <div className="empty-state"><h2>Course not found</h2><Link to="/courses">Back to courses</Link></div>
  const active=enrolled.includes(course.id)
@@ -25,6 +25,7 @@ export default function CourseDetail(){
  const visible=section==='notes'?notes:questions
  const matchingResources=visible.filter(item=>`${item.title} ${item.course} ${item.code} ${item.type}`.toLowerCase().includes(resourceSearch.toLowerCase()))
  const openPreview=item=>{recordLearningActivity(new Date(),user);recordCourseResourceProgress(user,item.code,item.id,docs.length);setPreview(item)}
+ const download=async item=>{setDownloadError('');try{await downloadMaterial(item,user,docs.length)}catch(error){setDownloadError(error.message||'The PDF could not be downloaded.')}}
  const toggle=()=>{const next=active?enrolled.filter(x=>x!==course.id):[...enrolled,course.id];writeUserData('learnhub-enrolled',user,next);setEnrolled(next)}
 
  return <div className="detail-page">
@@ -41,7 +42,8 @@ export default function CourseDetail(){
    <div className="resource-tabs" role="tablist" aria-label="Resource type"><button role="tab" aria-selected={section==='notes'} className={section==='notes'?'selected':''} onClick={()=>setSection('notes')}><FileText size={16}/> Study notes <span>{notes.length}</span></button><button role="tab" aria-selected={section==='questions'} className={section==='questions'?'selected':''} onClick={()=>setSection('questions')}><Sparkles size={16}/> Important questions <span>{questions.length}</span></button></div>
    <label className="filter-search subject-resource-search"><Search size={15}/><input aria-label="Filter subject resources" placeholder={`Search ${course.name} resources...`} value={resourceSearch} onChange={e=>setResourceSearch(e.target.value)}/></label>
 
-   <div className="subject-resource-list">{matchingResources.length?matchingResources.map(item=><div className="subject-resource-item" key={item.id}><div className="material-icon"><FileText size={19}/></div><div className="subject-resource-info"><b>{item.title}</b><span>{item.course} · {item.code} · {item.pages} pages</span></div><span className="type-pill">{item.type}</span><div className="subject-resource-actions"><button className="button-secondary" onClick={()=>openPreview(item)}>Preview</button><button className="button-primary" onClick={()=>downloadMaterial(item,user,docs.length)}><Download size={15}/> Download</button></div></div>):<div className="empty-state"><FileText size={25}/><h3>{resourceSearch?'No matching resources':section==='notes'?'No notes yet':'No important questions yet'}</h3><p>{resourceSearch?'Try a different title, subject code, or resource type.':'Choose another subject or check back after new resources are added.'}</p></div>}</div>
+   <div className="subject-resource-list">{matchingResources.length?matchingResources.map(item=><div className="subject-resource-item" key={item.id}><div className="material-icon"><FileText size={19}/></div><div className="subject-resource-info"><b>{item.title}</b><span>{item.course} · {item.code} · {item.pages} pages</span></div><span className="type-pill">{item.type}</span><div className="subject-resource-actions"><button className="button-secondary" onClick={()=>openPreview(item)}>Preview</button><button className="button-primary" onClick={()=>download(item)}><Download size={15}/> Download</button></div></div>):<div className="empty-state"><FileText size={25}/><h3>{resourceSearch?'No matching resources':section==='notes'?'No notes yet':'No important questions yet'}</h3><p>{resourceSearch?'Try a different title, subject code, or resource type.':'Choose another subject or check back after new resources are added.'}</p></div>}</div>
+   {downloadError&&<div className="material-delete-error" role="alert">{downloadError}</div>}
    <div className="resource-tip"><Sparkles size={16}/><span>Resources are filtered for <b>{course.name}</b>. Choose another subject above to switch your study material.</span></div>
    <Link className="quantum-course-link" to={`/quantum?subject=${encodeURIComponent(course.id)}`}><Atom size={16}/> Open this subject in Quantum pages <span>Notes, questions, and papers</span></Link>
   </section>

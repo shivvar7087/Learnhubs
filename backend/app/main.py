@@ -6,7 +6,7 @@ from uuid import uuid4
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import JSONResponse
 from pypdf import PdfReader
 from pypdf.generic import ArrayObject, DictionaryObject, IndirectObject
 from slowapi import _rate_limit_exceeded_handler
@@ -132,6 +132,48 @@ def remove_resource_file(file_path: str | None) -> None:
         Path(file_path).unlink(missing_ok=True)
     except OSError:
         pass
+
+
+def pdf_file_response(contents: bytes, filename: str, download: bool) -> Response:
+    if not contents.startswith(b"%PDF-"):
+        raise HTTPException(status_code=422, detail="The stored PDF is invalid or corrupted.")
+    try:
+        reader = PdfReader(BytesIO(contents), strict=True)
+        if reader.is_encrypted or len(reader.pages) < 1:
+            raise ValueError("PDF is encrypted or has no pages.")
+    except Exception:
+        raise HTTPException(status_code=422, detail="The stored PDF is invalid or corrupted.")
+
+    disposition = "attachment" if download else "inline"
+    safe_filename = Path(filename or "resource.pdf").name
+    fallback_filename = safe_filename.encode("ascii", "ignore").decode() or "resource.pdf"
+    fallback_filename = "".join(
+        character if character.isalnum() or character in " ._-" else "_"
+        for character in fallback_filename
+    )
+    return Response(
+        content=contents,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'{disposition}; filename="{fallback_filename}"; filename*=UTF-8\'\'{quote(safe_filename, safe="")}',
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+def storage_object_missing(error: Exception) -> bool:
+    error_text = str(error).lower()
+    if "bucket" in error_text and ("not found" in error_text or "does not exist" in error_text):
+        return False
+    try:
+        if int(getattr(error, "status_code", 0)) == 404:
+            return True
+    except (TypeError, ValueError):
+        pass
+    if "object not found" in error_text:
+        return True
+    return False
 
 
 @app.api_route('/', methods=['GET','HEAD'])
@@ -261,16 +303,20 @@ async def delete_resource(resource_id:str,admin=Depends(require_admin),db:Sessio
 
 
 @app.get('/api/resources/{resource_id}/file')
-async def get_resource_file(resource_id:str,db:Session=Depends(get_db)):
+async def get_resource_file(resource_id:str,download:bool=False,db:Session=Depends(get_db)):
     item=db.get(Resource,resource_id)
     if item is None:raise HTTPException(status_code=404,detail='Resource not found.')
-    if not item.file_path:raise HTTPException(status_code=404,detail='This is a sample resource without a stored PDF.')
+    if not item.file_path:raise HTTPException(status_code=404,detail='No PDF has been uploaded for this resource.')
     if item.file_path.startswith('resources/'):
         from starlette.concurrency import run_in_threadpool
         try:contents=await run_in_threadpool(storage.download,item.file_path)
-        except Exception:raise storage_error()
-        download_name=Path(item.file_name or 'resource.pdf').name
-        return Response(content=contents,media_type='application/pdf',headers={'Content-Disposition':f"attachment; filename*=UTF-8''{quote(download_name)}"})
+        except Exception as error:
+            if storage_object_missing(error):raise HTTPException(status_code=404,detail='The PDF file was not found in storage.')
+            raise storage_error()
+        return await run_in_threadpool(pdf_file_response,contents,item.file_name or 'resource.pdf',download)
     path=Path(item.file_path)
     if not path.is_file():raise HTTPException(status_code=404,detail='This is a sample resource without a stored PDF.')
-    return FileResponse(path,media_type='application/pdf',filename=item.file_name or path.name)
+    from starlette.concurrency import run_in_threadpool
+    try:contents=await run_in_threadpool(path.read_bytes)
+    except OSError:raise storage_error()
+    return await run_in_threadpool(pdf_file_response,contents,item.file_name or path.name,download)
