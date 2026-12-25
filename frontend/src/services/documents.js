@@ -3,35 +3,88 @@ import { recordLearningActivity } from '../utils/learningActivity'
 import { recordCourseResourceProgress } from '../utils/userData'
 import { API_BASE_URL } from './api'
 
-const esc = value => String(value).replace(/[^\x20-\x7E]/g, '?').replace(/[()\\]/g, c => `\\${c}`)
-
-export function makePdf(title, lines=[]){
- const content=['BT','/F1 18 Tf','54 740 Td',`(${esc(title)}) Tj`,'/F1 11 Tf','0 -28 Td',...lines.flatMap(line=>[`(${esc(line)}) Tj`,'0 -18 Td']),'ET'].join('\n')
- const objects=[`<< /Type /Catalog /Pages 2 0 R >>`,`<< /Type /Pages /Kids [3 0 R] /Count 1 >>`,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>`,`<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>`,`<< /Length ${content.length} >>\nstream\n${content}\nendstream`]
- let pdf='%PDF-1.4\n',offsets=[0]
- objects.forEach((object,index)=>{offsets.push(pdf.length);pdf+=`${index+1} 0 obj\n${object}\nendobj\n`})
- const xref=pdf.length
- pdf+=`xref\n0 ${objects.length+1}\n0000000000 65535 f \n${offsets.slice(1).map(value=>`${String(value).padStart(10,'0')} 00000 n \n`).join('')}trailer\n<< /Size ${objects.length+1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`
- return new Blob([pdf],{type:'application/pdf'})
+const pdfError = (message, status) => {
+ const error = new Error(message)
+ if (status) error.status = status
+ return error
 }
 
-export async function downloadMaterial(material,user,totalResources=1){
- let content=await getMaterialFile(material).catch(()=>null)
- if(!content)content=makePdf(material.title,[`${material.course} | ${material.code}`,`${material.type} | ${material.pages} pages`,'LearnHub study resource','','This sample document is ready for backend PDF integration.','Use the course page for related study materials.'])
- const url=URL.createObjectURL(content),anchor=document.createElement('a')
- anchor.href=url
- anchor.download=`${material.code}-${material.title.toLowerCase().replace(/[^a-z0-9]+/g,'-')}.pdf`
- anchor.click()
- recordLearningActivity(new Date(),user)
- recordCourseResourceProgress(user,material.code,material.id,totalResources)
- setTimeout(()=>URL.revokeObjectURL(url),1000)
-}
-
-export async function getMaterialFile(material){
- if(material?.apiBacked&&material.uploaded){
-  const response=await fetch(`${API_BASE_URL}/api/resources/${encodeURIComponent(material.id)}/file`)
-  if(!response.ok)throw new Error('Could not load the PDF file.')
-  return response.blob()
+async function validatePdf(blob) {
+ if (!(blob instanceof Blob)) throw pdfError('The PDF file could not be read.')
+ const contentType = blob.type.split(';')[0].trim().toLowerCase()
+ if (contentType && contentType !== 'application/pdf' && contentType !== 'application/octet-stream') {
+  throw pdfError('The stored file is not marked as a PDF. Ask an administrator to upload it again.')
  }
- return material?.storageKey?getUploadedFile(material.storageKey):null
+ const signature = new Uint8Array(await blob.slice(0, 5).arrayBuffer())
+ if (signature.length !== 5 || String.fromCharCode(...signature) !== '%PDF-') {
+  throw pdfError('The PDF is invalid or corrupted. Ask an administrator to upload it again.')
+ }
+ return new Blob([blob], { type: 'application/pdf' })
+}
+
+async function responseError(response) {
+ let detail = ''
+ try {
+  const body = await response.json()
+  detail = typeof body.detail === 'string' ? body.detail : ''
+ } catch {}
+ if (response.status === 404) return pdfError(detail || 'PDF or resource not found.', 404)
+ if (response.status === 403) return pdfError('Access denied to this PDF. Sign in or ask an administrator to check access.', 403)
+ if (response.status === 503) return pdfError(detail || 'PDF storage is temporarily unavailable. Please try again later.', 503)
+ return pdfError(detail || `Could not load the PDF (HTTP ${response.status}).`, response.status)
+}
+
+export async function getMaterialFile(material, { download = false } = {}) {
+ if (!material?.uploaded) {
+  throw pdfError('PDF or resource not found. This resource has no uploaded PDF.', 404)
+ }
+ if (material.apiBacked) {
+  let response
+  try {
+   const suffix = download ? '?download=true' : ''
+   response = await fetch(`${API_BASE_URL}/api/resources/${encodeURIComponent(material.id)}/file${suffix}`)
+  } catch (error) {
+   if (error instanceof TypeError) {
+    throw pdfError('Network failure while loading the PDF. Check your connection and try again.')
+   }
+   throw error
+  }
+  if (!response.ok) throw await responseError(response)
+  const contentType = response.headers.get('content-type')?.split(';')[0].trim().toLowerCase()
+  if (contentType !== 'application/pdf') {
+   throw pdfError('The server returned an invalid PDF response. Ask an administrator to check the uploaded file.')
+  }
+  try {
+   return await validatePdf(await response.blob())
+  } catch (error) {
+   if (error instanceof TypeError) {
+    throw pdfError('Network failure while reading the PDF. Check your connection and try again.')
+   }
+   throw error
+  }
+ }
+ if (!material.storageKey) throw pdfError('PDF or resource not found.', 404)
+ let file
+ try {
+  file = await getUploadedFile(material.storageKey)
+ } catch {
+  throw pdfError('The saved PDF could not be read from this device.')
+ }
+ if (!file) throw pdfError('PDF or resource not found on this device.', 404)
+ if (!file.type) file = new Blob([file], { type: 'application/pdf' })
+ return validatePdf(file)
+}
+
+export async function downloadMaterial(material, user, totalResources = 1) {
+ const content = await getMaterialFile(material, { download: true })
+ const url = URL.createObjectURL(content)
+ const anchor = document.createElement('a')
+ anchor.href = url
+ anchor.download = `${material.code}-${material.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf`
+ document.body.appendChild(anchor)
+ anchor.click()
+ anchor.remove()
+ recordLearningActivity(new Date(), user)
+ recordCourseResourceProgress(user, material.code, material.id, totalResources)
+ setTimeout(() => URL.revokeObjectURL(url), 60000)
 }
