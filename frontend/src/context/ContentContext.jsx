@@ -160,6 +160,38 @@ export function ContentProvider({children}){
   if(seedCourses.some(course=>course.id===id)){const hidden=read(HIDDEN_COURSES_KEY,[]);if(!hidden.includes(id))localStorage.setItem(HIDDEN_COURSES_KEY,JSON.stringify([...hidden,id]))}
  }
 
+ const updateCourse=async(id,values)=>{
+  const existing=courses.find(course=>course.id===id)
+  if(!existing)throw new Error('Course no longer exists.')
+  if(apiConnected){
+   const updated=normalizeCourse(await apiRequest(`/api/courses/${encodeURIComponent(id)}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(values)}))
+   setCourses(current=>current.map(course=>course.id===id?updated:course))
+   setMaterials(current=>current.map(item=>item.course===existing.name?{...item,course:updated.name,code:updated.code}:item))
+   return updated
+  }
+  const updated={...existing,...values,name:values.name.trim(),code:values.code.trim().toUpperCase(),semester:Number(values.semester)}
+  const next=courses.map(course=>course.id===id?updated:course)
+  setCourses(next)
+  const nextMaterials=materials.map(item=>item.course===existing.name?{...item,course:updated.name,code:updated.code}:item)
+  setMaterials(nextMaterials)
+  const overrides=read(OVERRIDES_KEY,{})
+  const nextOverrides={...overrides}
+  for(const item of nextMaterials){
+   if(item.course===updated.name&&(item.course!==existing.name||item.code===updated.code)&&seedMaterials.some(seed=>seed.id===item.id)){
+    nextOverrides[item.id]={...(nextOverrides[item.id]||{}),course:updated.name,code:updated.code}
+   }
+  }
+  localStorage.setItem(OVERRIDES_KEY,JSON.stringify(nextOverrides))
+  localStorage.setItem(UPLOADS_KEY,JSON.stringify(nextMaterials.filter(item=>item.uploaded)))
+  if(existing.id.startsWith('custom-')){
+   localStorage.setItem(CUSTOM_COURSES_KEY,JSON.stringify(next.filter(course=>course.id.startsWith('custom-'))))
+  }else{
+   const overrides=read('learnhub-course-overrides',{})
+   localStorage.setItem('learnhub-course-overrides',JSON.stringify({...overrides,[id]:updated}))
+  }
+  return updated
+ }
+
  const restoreSeedCourses=async()=>{if(apiConnected){const data=await apiRequest('/api/courses');setCourses(data.map(normalizeCourse));return}localStorage.removeItem(HIDDEN_COURSES_KEY);localStorage.removeItem('learnhub-course-overrides');setCourses([...seedCourses,...read(CUSTOM_COURSES_KEY,[])])}
 
  const restoreSeedMaterials=()=>{
@@ -170,6 +202,6 @@ export function ContentProvider({children}){
   setMaterials([...seedMaterials,...uploaded])
  }
 
- return <ContentContext.Provider value={{materials,addMaterial,updateMaterial,deleteMaterial,restoreSeedMaterials,courses,addCourse,deleteCourse,restoreSeedCourses,apiConnected,uploadSyncError}}>{children}</ContentContext.Provider>
+ return <ContentContext.Provider value={{materials,addMaterial,updateMaterial,deleteMaterial,restoreSeedMaterials,courses,addCourse,updateCourse,deleteCourse,restoreSeedCourses,apiConnected,uploadSyncError}}>{children}</ContentContext.Provider>
 }
 export const useContent=()=>useContext(ContentContext)

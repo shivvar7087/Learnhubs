@@ -24,6 +24,28 @@ class CourseOut(CourseCreate):
     model_config = ConfigDict(from_attributes=True)
 
 
+class CourseUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=240)
+    code: str | None = Field(default=None, min_length=2, max_length=80)
+    semester: int | None = Field(default=None, ge=1, le=8)
+    category: str | None = None
+    branches: list[str] | None = None
+    color: str | None = None
+    icon: str | None = None
+    lessons: int | None = None
+    units: int | None = None
+    progress: int | None = None
+    teacher: str | None = None
+    description: str | None = None
+    updated: str | None = None
+    popular: bool | None = None
+
+    @field_validator("name", "code", mode="before")
+    @classmethod
+    def strip_course_fields(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+
 class ResourceUpdate(BaseModel):
     # Defaults keep PATCH fields optional, while non-optional annotations make
     # explicit JSON null values invalid under Pydantic v2.

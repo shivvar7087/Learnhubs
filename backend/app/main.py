@@ -18,7 +18,7 @@ from .auth_routes import router as auth_router
 from .database import Base, engine, get_db
 from .models import Course, Resource
 from .rate_limits import limiter
-from .schemas import CourseCreate, CourseOut, ResourceOut, ResourceUpdate
+from .schemas import CourseCreate, CourseOut, CourseUpdate, ResourceOut, ResourceUpdate
 from .security import jwt_secret, require_admin
 from .seed import seed_database
 from .storage import storage, storage_error
@@ -156,6 +156,30 @@ def create_course(payload:CourseCreate,admin=Depends(require_admin),db:Session=D
     values['code']=values['code'].strip().upper()
     course=Course(**values)
     db.add(course)
+    try:db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409,detail='A course already uses that code.')
+    db.refresh(course)
+    return course
+
+
+@app.patch('/api/courses/{course_id}',response_model=CourseOut)
+def update_course(course_id:str,payload:CourseUpdate,admin=Depends(require_admin),db:Session=Depends(get_db)):
+    course=db.get(Course,course_id)
+    if course is None:raise HTTPException(status_code=404,detail='Course not found.')
+    values=payload.model_dump(exclude_unset=True)
+    if 'code' in values and values['code'] is not None:
+        values['code']=values['code'].strip().upper()
+    old_name=course.name
+    for key,value in values.items():
+        setattr(course,key,value)
+    db.flush()
+    if 'name' in values or 'code' in values:
+        resources=db.scalars(select(Resource).where(Resource.course==old_name)).all()
+        for resource in resources:
+            if 'name' in values:resource.course=course.name
+            if 'code' in values:resource.code=course.code
     try:db.commit()
     except IntegrityError:
         db.rollback()
