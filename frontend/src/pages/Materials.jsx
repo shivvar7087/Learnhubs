@@ -10,7 +10,7 @@ import { useAuth } from '../context/AuthContext'
 import { readUserData } from '../utils/userData'
 
 const types=['All resources','Quantum Pages','PDF Notes','Chapter Notes','Important Questions','Question Paper','Practice Set','Quick Revision']
-const paperYears=['2023','2024','2025','2026']
+const paperYears=['2020','2021','2022','2023','2024','2025','2026']
 
 export default function Materials(){
  const {materials,courses}=useContent()

@@ -9,7 +9,7 @@ import AdminQuickUpload from '../components/AdminQuickUpload'
 import { useAuth } from '../context/AuthContext'
 import { readUserData } from '../utils/userData'
 
-const paperYears=['2023','2024','2025','2026']
+const paperYears=['2020','2021','2022','2023','2024','2025','2026']
 
 export default function Papers(){
  const {materials,courses}=useContent()
