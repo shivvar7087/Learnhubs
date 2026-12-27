@@ -1,18 +1,28 @@
+import { lazy, Suspense, useEffect } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { ThemeProvider } from './context/ThemeContext'
-import StudentLayout from './layouts/StudentLayout'
-import Dashboard from './pages/Dashboard'
-import Courses from './pages/Courses'
-import CourseDetail from './pages/CourseDetail'
-import Materials from './pages/Materials'
-import Papers from './pages/Papers'
-import Profile from './pages/Profile'
-import Home from './pages/Home'
-import Auth from './pages/Auth'
-import Admin from './pages/Admin'
-import Quantum from './pages/Quantum'
 import { ContentProvider } from './context/ContentContext'
+import PageSEO from './components/PageSEO'
+
+const StudentLayout = lazy(() => import('./layouts/StudentLayout'))
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const Courses = lazy(() => import('./pages/Courses'))
+const CourseDetail = lazy(() => import('./pages/CourseDetail'))
+const Materials = lazy(() => import('./pages/Materials'))
+const Papers = lazy(() => import('./pages/Papers'))
+const Profile = lazy(() => import('./pages/Profile'))
+const Home = lazy(() => import('./pages/Home'))
+const Auth = lazy(() => import('./pages/Auth'))
+const Admin = lazy(() => import('./pages/Admin'))
+const Quantum = lazy(() => import('./pages/Quantum'))
+
+function RemovePrerender() {
+  useEffect(() => {
+    document.querySelector('.seo-prerender')?.remove()
+  }, [])
+  return null
+}
 
 function AdminOnly() {
   const { user, authReady } = useAuth()
@@ -21,7 +31,7 @@ function AdminOnly() {
 }
 
 export default function App() {
-  return <ThemeProvider><AuthProvider><ContentProvider><Routes>
+  return <ThemeProvider><AuthProvider><ContentProvider><PageSEO/><Suspense fallback={<div className="page-loading" role="status">Loading page...</div>}><RemovePrerender/><Routes>
     <Route path="/" element={<Home/>}/>
     <Route path="/login" element={<Auth/>}/>
     <Route path="/admin/login" element={<Auth mode="admin"/>}/>
@@ -38,5 +48,5 @@ export default function App() {
       <Route path="/admin" element={<AdminOnly/>}/>
     </Route>
     <Route path="*" element={<Navigate to="/dashboard" replace/>}/>
-  </Routes></ContentProvider></AuthProvider></ThemeProvider>
+  </Routes></Suspense></ContentProvider></AuthProvider></ThemeProvider>
 }
