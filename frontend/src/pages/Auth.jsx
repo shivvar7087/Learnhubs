@@ -29,7 +29,7 @@ export default function Auth({ mode = 'login' }) {
     try {
       if (signup) {
         await register(form.email, form.password, form.name)
-        navigate('/dashboard')
+        navigate('/dashboard/')
       } else {
         const account = await login(form.email, form.password)
         if (admin && !account.isAdmin) {
@@ -37,7 +37,7 @@ export default function Auth({ mode = 'login' }) {
           setError('This account does not have administrator access.')
           return
         }
-        navigate(admin ? '/admin' : params.get('next') || '/dashboard')
+        navigate(admin ? '/admin/' : params.get('next') || '/dashboard/')
       }
     } catch (submitError) {
       setError(submitError.message || 'Could not connect to LearnHub. Check that the API is running and try again.')
@@ -59,7 +59,7 @@ export default function Auth({ mode = 'login' }) {
           <span className="auth-success-icon"><Check size={22}/></span>
           <h1>Password recovery is not connected yet.</h1>
           <p>The reset flow is ready to connect to the LearnHub API for <b>{form.email}</b>.</p>
-          <Link className="button-primary auth-submit" to="/login">Back to log in</Link>
+          <Link className="button-primary auth-submit" to="/login/">Back to log in</Link>
         </> : <>
           <div className="section-kicker">{admin ? 'LEARNHUB ADMINISTRATION' : signup ? 'YOUR NEXT CHAPTER STARTS HERE' : forgot ? 'ACCOUNT RECOVERY' : 'WELCOME BACK'}</div>
           <h1>{admin ? 'Admin sign in' : signup ? 'Create your account' : forgot ? 'Reset your password' : 'Good to see you.'}</h1>
@@ -68,11 +68,11 @@ export default function Auth({ mode = 'login' }) {
             {signup && <label className="auth-field"><span>FULL NAME</span><div><input required minLength={2} maxLength={160} value={form.name} onChange={event => setForm({ ...form, name: event.target.value })} placeholder="e.g. Ananya Sharma"/></div></label>}
             <label className="auth-field"><span>EMAIL ADDRESS</span><div><Mail size={17}/><input required type="email" maxLength={320} value={form.email} onChange={event => setForm({ ...form, email: event.target.value })} placeholder="you@university.edu"/></div></label>
             {!forgot && <label className="auth-field"><span>PASSWORD</span><div><LockKeyhole size={17}/><input required minLength={signup ? 12 : 1} maxLength={256} type={visible ? 'text' : 'password'} value={form.password} onChange={event => setForm({ ...form, password: event.target.value })} placeholder={signup ? 'At least 12 characters' : 'Your password'}/><button type="button" className="icon-button" onClick={() => setVisible(!visible)} aria-label="Toggle password visibility">{visible ? <EyeOff size={17}/> : <Eye size={17}/>}</button></div></label>}
-            {!signup && !forgot && !admin && <div className="forgot-row"><span>Keep your learning in sync.</span><Link to="/forgot-password">Forgot password?</Link></div>}
+            {!signup && !forgot && !admin && <div className="forgot-row"><span>Keep your learning in sync.</span><Link to="/forgot-password/">Forgot password?</Link></div>}
             {error && <div className="auth-error" role="alert">{error}</div>}
             <button className="button-primary auth-submit" type="submit" disabled={loading}>{loading ? 'Please wait…' : forgot ? 'Prepare reset request' : signup ? 'Create account' : 'Log in'} <ArrowUpRight size={16}/></button>
           </form>
-          {!admin && <div className="auth-switch">{signup ? 'Already have an account?' : forgot ? 'Remember your password?' : 'New to LearnHub?'} <Link to={signup || forgot ? '/login' : '/signup'}>{signup || forgot ? 'Log in' : 'Create your account'}</Link></div>}
+          {!admin && <div className="auth-switch">{signup ? 'Already have an account?' : forgot ? 'Remember your password?' : 'New to LearnHub?'} <Link to={signup || forgot ? '/login/' : '/signup/'}>{signup || forgot ? 'Log in' : 'Create your account'}</Link></div>}
           <div className="auth-demo-note">{admin ? 'Admin access is managed by the deployment administrator.' : 'Administrator accounts are provisioned by the deployment administrator.'}</div>
         </>}
       </div>
