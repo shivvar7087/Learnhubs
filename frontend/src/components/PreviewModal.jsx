@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { X, Download, FileText, ExternalLink } from './Icons'
 import { downloadMaterial, getMaterialFile } from '../services/documents'
 import { useAuth } from '../context/AuthContext'
@@ -57,7 +58,7 @@ export default function PreviewModal({ item, onClose }) {
     }
   }
 
-  return (
+  return createPortal(
     <div className="modal-backdrop" onMouseDown={event => event.target === event.currentTarget && onClose()}>
       <section className="preview-modal" role="dialog" aria-modal="true" aria-label={`Preview ${item.title}`}>
         <header>
@@ -87,6 +88,7 @@ export default function PreviewModal({ item, onClose }) {
           {downloadError && <span className="material-delete-error" role="alert">{downloadError}</span>}
         </footer>
       </section>
-    </div>
+    </div>,
+    document.body,
   )
 }
