@@ -3,6 +3,15 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { GraduationCap, Mail, LockKeyhole, Eye, EyeOff, ArrowUpRight, Check } from '../components/Icons'
 import { useAuth } from '../context/AuthContext'
 
+function safeNextPath(value) {
+  return typeof value === 'string' &&
+    value.startsWith('/') &&
+    !value.startsWith('//') &&
+    !value.includes('\\')
+    ? value
+    : '/dashboard/'
+}
+
 export default function Auth({ mode = 'login' }) {
   const [form, setForm] = useState({ email: '', password: '', name: '' })
   const [visible, setVisible] = useState(false)
@@ -37,7 +46,7 @@ export default function Auth({ mode = 'login' }) {
           setError('This account does not have administrator access.')
           return
         }
-        navigate(admin ? '/admin/' : params.get('next') || '/dashboard/')
+        navigate(admin ? '/admin/' : safeNextPath(params.get('next')))
       }
     } catch (submitError) {
       setError(submitError.message || 'Could not connect to LearnHub. Check that the API is running and try again.')
