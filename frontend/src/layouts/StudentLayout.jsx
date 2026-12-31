@@ -87,7 +87,7 @@ export default function StudentLayout() {
         </div>
       </header>
       <main className="page-content"><Outlet /></main>
-      <footer className="app-footer"><span>LearnHub | Built for your next big idea.</span><div><a href="mailto:support@learnhub.example">Help center</a><a href="mailto:support@learnhub.example">Contact</a></div></footer>
+      <footer className="app-footer"><span>LearnHubs | Built for your next big idea.</span><div><a href="mailto:support@learnhubs.example">Help center</a><a href="mailto:support@learnhubs.example">Contact</a></div></footer>
     </div>
   </div>
 }

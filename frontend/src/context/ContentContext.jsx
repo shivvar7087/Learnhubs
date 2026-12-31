@@ -139,7 +139,7 @@ export function ContentProvider({children}){
 
  const addCourse=async values=>{
   const id=`custom-${values.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'')}-${Date.now().toString(36)}`
-  const course={id,lessons:0,units:0,progress:0,teacher:'LearnHub Faculty',updated:'Just added',popular:false,color:'blue',icon:'+',...values}
+  const course={id,lessons:0,units:0,progress:0,teacher:'LearnHubs Faculty',updated:'Just added',popular:false,color:'blue',icon:'+',...values}
   if(apiConnected){const saved=normalizeCourse(await apiRequest('/api/courses',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(course)}));setCourses(current=>[...current,saved]);return saved}
   const next=[...courses,course]
   setCourses(next)

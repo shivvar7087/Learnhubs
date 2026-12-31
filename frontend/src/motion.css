@@ -1,4 +1,4 @@
-/* LearnHub motion: small, purposeful movement for hierarchy and feedback. */
+/* LearnHubs motion: small, purposeful movement for hierarchy and feedback. */
 @keyframes lh-enter { from { opacity: 0; transform: translate3d(0, 12px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
 @keyframes lh-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
 @keyframes lh-orbit-drift { 0%, 100% { translate: 0 0; } 50% { translate: 5px -3px; } }

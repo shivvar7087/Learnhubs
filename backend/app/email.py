@@ -23,11 +23,11 @@ def send_password_reset_email(recipient: str, reset_url: str) -> None:
         raise ValueError("SMTP_USE_SSL and SMTP_STARTTLS cannot both be enabled.")
 
     message = EmailMessage()
-    message["Subject"] = "Reset your LearnHub password"
+    message["Subject"] = "Reset your LearnHubs password"
     message["From"] = sender
     message["To"] = recipient
     message.set_content(
-        "We received a request to reset your LearnHub password.\n\n"
+        "We received a request to reset your LearnHubs password.\n\n"
         f"Choose a new password using this link (valid for 30 minutes):\n{reset_url}\n\n"
         "If you did not request this, you can ignore this email."
     )

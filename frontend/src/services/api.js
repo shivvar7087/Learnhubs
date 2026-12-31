@@ -11,7 +11,7 @@ export async function apiRequest(path,options={}){
   response=await fetch(API_BASE_URL+path,{...options,headers})
  }catch(error){
   if(error instanceof TypeError){
-   throw new Error('Cannot reach the LearnHub API at '+API_BASE_URL+'. Check that the backend is deployed and VITE_API_URL points to its Render URL.')
+   throw new Error('Cannot reach the LearnHubs API at '+API_BASE_URL+'. Check that the backend is deployed and VITE_API_URL points to its Render URL.')
   }
   throw error
  }

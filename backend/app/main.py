@@ -24,7 +24,7 @@ from .security import jwt_secret, require_admin
 from .seed import seed_database
 from .storage import storage, storage_error
 
-app=FastAPI(title='LearnHub API',version='1.0.0')
+app=FastAPI(title='LearnHubs API',version='1.0.0')
 default_origins=['https://www.learnhubs.in','https://learnhubs.in','https://shivvar7087.github.io','http://localhost:5173','http://127.0.0.1:5173']
 configured_origins=[origin.strip() for origin in os.getenv('FRONTEND_ORIGINS','').split(',') if origin.strip()]
 origins=list(dict.fromkeys(default_origins+configured_origins))
@@ -178,7 +178,7 @@ def storage_object_missing(error: Exception) -> bool:
 
 @app.api_route('/', methods=['GET','HEAD'])
 def api_root():
-    return {'service':'LearnHub API','docs':'/docs','health':'/api/health'}
+    return {'service':'LearnHubs API','docs':'/docs','health':'/api/health'}
 
 
 @app.get('/api/health')

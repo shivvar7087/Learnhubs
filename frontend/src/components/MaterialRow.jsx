@@ -16,7 +16,7 @@ export default function MaterialRow({item,onView}){
   catch(error){setDownloadError(error.message||'The PDF could not be downloaded.')}
  }
  const remove=async()=>{
-  if(!user?.isAdmin||!window.confirm(`Delete "${item.title}" from all LearnHub sections?`))return
+  if(!user?.isAdmin||!window.confirm(`Delete "${item.title}" from all LearnHubs sections?`))return
   try{await deleteMaterial(item.id);setDeleteError('')}
   catch{setDeleteError('Could not delete this file.')}
  }

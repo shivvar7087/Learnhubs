@@ -41,7 +41,7 @@ class PasswordRecoveryTests(unittest.TestCase):
                 "JWT_SECRET_KEY": "test-secret-key-with-at-least-32-characters",
                 "SMTP_HOST": "smtp.example.test",
                 "SMTP_FROM_EMAIL": "support@example.test",
-                "FRONTEND_URL": "https://learnhub.example",
+                "FRONTEND_URL": "https://learnhubs.example",
             },
         )
         cls.env_patch.start()
@@ -89,7 +89,7 @@ class PasswordRecoveryTests(unittest.TestCase):
         send_email.assert_called_once()
         reset_url = send_email.call_args.args[1]
         token = parse_qs(urlparse(reset_url).query)["token"][0]
-        self.assertTrue(reset_url.startswith("https://learnhub.example/reset-password/"))
+        self.assertTrue(reset_url.startswith("https://learnhubs.example/reset-password/"))
 
         completed = self.client.post(
             "/api/auth/password-reset/complete",

@@ -12,7 +12,7 @@ from .security import hash_password
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Create or promote a LearnHub administrator account.")
+    parser = argparse.ArgumentParser(description="Create or promote a LearnHubs administrator account.")
     parser.add_argument("email", help="Email address for the administrator")
     args = parser.parse_args()
     email = args.email.strip().lower()

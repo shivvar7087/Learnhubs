@@ -20,8 +20,8 @@ export default function AdminCourseManager({onNotice}){
   if(courses.some(item=>item.id!==editingId&&item.code.toLowerCase()===form.code.trim().toLowerCase()))return setError('That subject code is already in use.')
   try{
    const values={...form,name:form.name.trim(),code:form.code.trim().toUpperCase(),semester:Number(form.semester),branches:form.branches}
-   if(editingId){await updateCourse(editingId,values);clearEditor();onNotice('Course updated across LearnHub')}
-   else{await addCourse({...values,progress:0,lessons:0,units:0,teacher:'LearnHub Faculty',updated:'Just added',color:'blue',icon:'+'});setForm(empty);onNotice('Course added to the shared catalog')}
+   if(editingId){await updateCourse(editingId,values);clearEditor();onNotice('Course updated across LearnHubs')}
+   else{await addCourse({...values,progress:0,lessons:0,units:0,teacher:'LearnHubs Faculty',updated:'Just added',color:'blue',icon:'+'});setForm(empty);onNotice('Course added to the shared catalog')}
   }
   catch(error){setError(error.message||'Course could not be saved.')}
  }

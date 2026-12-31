@@ -18,7 +18,7 @@ class Course(Base):
     lessons: Mapped[int] = mapped_column(Integer, default=0)
     units: Mapped[int] = mapped_column(Integer, default=0)
     progress: Mapped[int] = mapped_column(Integer, default=0)
-    teacher: Mapped[str] = mapped_column(String(180), default="LearnHub Faculty")
+    teacher: Mapped[str] = mapped_column(String(180), default="LearnHubs Faculty")
     description: Mapped[str] = mapped_column(Text, default="")
     updated: Mapped[str] = mapped_column(String(80), default="Just added")
     popular: Mapped[bool] = mapped_column(Boolean, default=False)

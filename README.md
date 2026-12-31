@@ -1,6 +1,6 @@
-# LearnHub
+# LearnHubs
 
-LearnHub is a learning platform for B.Tech students, with course and semester browsing, study materials, Quantum resources, and previous-year papers. It is organized as two applications:
+LearnHubs is a learning platform for B.Tech students, with course and semester browsing, study materials, Quantum resources, and previous-year papers. It is organized as two applications:
 
 - **Frontend:** React, Vite, and React Router in `frontend/`
 - **Backend:** FastAPI and SQLAlchemy in `backend/`, with PostgreSQL support and SQLite for local development

@@ -33,13 +33,13 @@ export default function Admin(){
   try{
    const course=courses.find(item=>item.name===form.course)
    const values={title:form.title.trim(),course:form.course,code:course?.code||'AKTU',type:form.type,paperYear:form.type==='Question Paper'?(form.paperYear||form.title.match(/20\d{2}/)?.[0]||''):''}
-   if(editingId){await updateMaterial(editingId,values,file);flash('Resource updated across LearnHub')}
+   if(editingId){await updateMaterial(editingId,values,file);flash('Resource updated across LearnHubs')}
    else{await addMaterial(values,file);flash('PDF uploaded to the shared library')}
    clearEditor();formElement.reset()
   }catch{setError('The PDF or resource could not be saved. Try again.')}
  }
  const addLesson=e=>{e.preventDefault();if(!lesson.trim())return;const next=[lesson.trim(),...lessons];setLessons(next);localStorage.setItem('learnhub-admin-lessons',JSON.stringify(next));setLesson('');flash('Lesson added to the course')}
- const remove=async item=>{if(!window.confirm(`Delete "${item.title}" from LearnHub? It will be removed from every student page.`))return;try{await deleteMaterial(item.id);if(editingId===item.id)clearEditor();flash('File deleted from the shared library')}catch{flash('The file could not be removed from browser storage')}}
+ const remove=async item=>{if(!window.confirm(`Delete "${item.title}" from LearnHubs? It will be removed from every student page.`))return;try{await deleteMaterial(item.id);if(editingId===item.id)clearEditor();flash('File deleted from the shared library')}catch{flash('The file could not be removed from browser storage')}}
 
  return <div className="admin-page">
   <div className="page-heading-row"><div><div className="section-kicker">LEARNHUB | CONTENT STUDIO</div><h1>Admin dashboard</h1><p>Edit, upload, or remove resources across the student pages.</p></div><span className="admin-demo-pill">{apiConnected?'DATABASE CONNECTED':'LOCAL PREVIEW'}</span></div>
@@ -64,7 +64,7 @@ export default function Admin(){
     <button className="admin-restore" onClick={()=>{restoreSeedMaterials();flash('Sample library restored')}}><RotateCcw size={14}/> Restore sample files</button>
    </section>
   </div>}
-  {tab==='Lessons'&&<section className="aside-card admin-form-card admin-lesson-card"><div className="section-kicker">COURSE BUILDER</div><h3>Add a lesson</h3><p>Add a lesson title to the LearnHub course outline.</p><form onSubmit={addLesson}><label className="admin-label">LESSON TITLE<input required value={lesson} onChange={e=>setLesson(e.target.value)} placeholder="e.g. Introduction to Fourier Series"/></label><label className="admin-label">COURSE<select>{courses.map(c=><option key={c.id}>{c.name}</option>)}</select></label><button className="button-primary"><Plus size={15}/> Add lesson</button></form><div className="admin-lesson-list">{lessons.map((name,index)=><div key={`${name}-${index}`}><BookOpen size={15}/>{name}<Check size={14}/></div>)}</div></section>}
+  {tab==='Lessons'&&<section className="aside-card admin-form-card admin-lesson-card"><div className="section-kicker">COURSE BUILDER</div><h3>Add a lesson</h3><p>Add a lesson title to the LearnHubs course outline.</p><form onSubmit={addLesson}><label className="admin-label">LESSON TITLE<input required value={lesson} onChange={e=>setLesson(e.target.value)} placeholder="e.g. Introduction to Fourier Series"/></label><label className="admin-label">COURSE<select>{courses.map(c=><option key={c.id}>{c.name}</option>)}</select></label><button className="button-primary"><Plus size={15}/> Add lesson</button></form><div className="admin-lesson-list">{lessons.map((name,index)=><div key={`${name}-${index}`}><BookOpen size={15}/>{name}<Check size={14}/></div>)}</div></section>}
   {tab==='Students'&&<section className="aside-card admin-items"><div className="section-title-row"><div><div className="section-kicker">STUDENT ACCOUNTS</div><h3>Registered students</h3></div><span className="count-badge">{students.length}</span></div><label className="filter-search admin-search"><Search size={15}/><input aria-label="Search student accounts" placeholder="Search students by name or email..." value={studentQuery} onChange={event=>setStudentQuery(event.target.value)}/></label>{filteredStudents.length?filteredStudents.map(student=><div className="admin-student" key={student.email}><span className="avatar avatar-blue">{student.name?.[0]||'S'}</span><span><b>{student.name||'Student'}</b><small>{student.email}</small></span><span className="student-detail">Student account</span><span className="student-status">Registered</span></div>):<div className="admin-empty">{studentQuery?'No student accounts match that search.':'No student accounts registered in this browser yet.'}</div>}</section>}
   {toast&&<div className="admin-toast"><Check size={16}/>{toast}</div>}
  </div>

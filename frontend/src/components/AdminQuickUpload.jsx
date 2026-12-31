@@ -31,7 +31,7 @@ export default function AdminQuickUpload({defaultCourse='',defaultType='PDF Note
   setBusy(true)
   try{
    await addMaterial({title:form.title.trim(),course:form.course,code:course?.code||'AKTU',type:form.type,paperYear:form.type==='Question Paper'?(form.paperYear||form.title.match(/20\d{2}/)?.[0]||''):''},file)
-   setOpen(false);setNotice('File uploaded and shared across LearnHub');setTimeout(()=>setNotice(''),3000)
+   setOpen(false);setNotice('File uploaded and shared across LearnHubs');setTimeout(()=>setNotice(''),3000)
   }catch(error){setError(error.message||'The file could not be uploaded.')}
   finally{setBusy(false)}
  }

@@ -13,7 +13,7 @@ class CourseCreate(BaseModel):
     lessons: int = 0
     units: int = 0
     progress: int = 0
-    teacher: str = "LearnHub Faculty"
+    teacher: str = "LearnHubs Faculty"
     description: str = ""
     updated: str = "Just added"
     popular: bool = False

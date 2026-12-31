@@ -9,7 +9,7 @@ export default function Sidebar({open,onClose}) {
  return <>
   {open&&<button className="sidebar-scrim" aria-label="Close menu" onClick={onClose}/>}
   <aside className={`sidebar ${open?'sidebar-open':''}`}>
-   <div className="brand"><span className="brand-mark"><GraduationCap size={21}/></span><span>learn<span className="brand-accent">hub</span></span><button className="icon-button sidebar-close" onClick={onClose} aria-label="Close menu"><X size={20}/></button></div>
+   <div className="brand"><span className="brand-mark"><GraduationCap size={21}/></span><span>learn<span className="brand-accent">hubs</span></span><button className="icon-button sidebar-close" onClick={onClose} aria-label="Close menu"><X size={20}/></button></div>
    <div className="workspace-pill"><span className="workspace-dot"/> AKTU · B.Tech <span className="pill-caret">⌄</span></div>
    <div className="nav-heading">LEARNING SPACE</div>
    <nav className="side-nav">{links.map(({label,to,icon:Icon})=><NavLink key={to} to={to} onClick={onClose} className={({isActive})=>`side-link ${isActive?'active':''}`}><Icon size={18}/><span>{label}</span>{to==='/courses/'&&<span className="nav-count">4</span>}</NavLink>)}</nav>
