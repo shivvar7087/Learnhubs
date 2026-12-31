@@ -95,6 +95,20 @@ class RegisterRequest(BaseModel):
         return value.strip() if isinstance(value, str) else value
 
 
+class PasswordResetRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=320)
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def strip_email(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+
+class PasswordResetComplete(BaseModel):
+    token: str = Field(min_length=20, max_length=128)
+    password: str = Field(min_length=12, max_length=256)
+
+
 class ProfileUpdate(BaseModel):
     name: str = Field(default=None, min_length=2, max_length=160)
     email: str = Field(default=None, min_length=3, max_length=320)

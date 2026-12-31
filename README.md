@@ -64,6 +64,18 @@ The API health check is `http://127.0.0.1:8001/api/health`. Interactive API docu
 | `UPLOAD_DIR` | Directory for uploaded PDFs |
 | `JWT_ACCESS_TOKEN_EXPIRE_MINUTES` | JWT access-token lifetime |
 | `RATE_LIMIT_STORAGE_URI` | Optional shared storage for rate limits across API instances |
+| `FRONTEND_URL` | Frontend base URL used in password reset links |
+| `SMTP_HOST`, `SMTP_PORT` | Outgoing mail server for password recovery (port defaults to 587) |
+| `SMTP_USERNAME`, `SMTP_PASSWORD` | Optional SMTP authentication credentials; set both or neither |
+| `SMTP_FROM_EMAIL` | Sender address for recovery emails |
+| `SMTP_USE_SSL`, `SMTP_STARTTLS` | SMTP transport security; use SSL for port 465 or STARTTLS for port 587 |
+
+Password recovery is enabled after SMTP is configured. Set the SMTP variables in
+`backend/.env` for local development and in the Render service environment for
+production. Use an app password or provider-issued SMTP credential, not a
+personal email password. `FRONTEND_URL` must be the deployed frontend base URL;
+for GitHub Pages this includes `/Learnhub`. Reset links expire after 30 minutes
+and can only be used once.
 
 For PostgreSQL, use a SQLAlchemy URL such as:
 
@@ -105,7 +117,8 @@ The workflow in `.github/workflows/deploy-pages.yml` installs and builds from `f
 | `/papers` | Previous papers |
 | `/profile` | Student profile |
 | `/login` and `/signup` | Sign-in and student registration |
-| `/forgot-password` | Password-reset screen (reset is not connected) |
+| `/forgot-password` | Request a password-reset link |
+| `/reset-password` | Set a new password using a reset link |
 | `/admin/login` | Administrator sign-in |
 | `/admin` | Admin content studio |
 

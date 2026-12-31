@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { GraduationCap, Mail, LockKeyhole, Eye, EyeOff, ArrowUpRight, Check } from '../components/Icons'
 import { useAuth } from '../context/AuthContext'
+import { apiRequest } from '../services/api'
 
 function safeNextPath(value) {
   return typeof value === 'string' &&
@@ -18,19 +19,50 @@ export default function Auth({ mode = 'login' }) {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [sent, setSent] = useState(false)
+  const [resetComplete, setResetComplete] = useState(false)
   const { login, register, logout } = useAuth()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const signup = mode === 'signup'
   const forgot = mode === 'forgot'
+  const reset = mode === 'reset'
   const admin = mode === 'admin'
+  const resetToken = params.get('token') || ''
 
   const submit = async event => {
     event.preventDefault()
     setError('')
     if (forgot) {
-      if (!form.email.includes('@')) return setError('Enter a valid email address.')
-      setSent(true)
+      setLoading(true)
+      try {
+        await apiRequest('/api/auth/password-reset/request', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: form.email }),
+        })
+        setSent(true)
+      } catch (submitError) {
+        setError(submitError.message || 'Could not request a password reset.')
+      } finally {
+        setLoading(false)
+      }
+      return
+    }
+    if (reset) {
+      if (!resetToken) return setError('This password reset link is invalid or has expired.')
+      setLoading(true)
+      try {
+        await apiRequest('/api/auth/password-reset/complete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token: resetToken, password: form.password }),
+        })
+        setResetComplete(true)
+      } catch (submitError) {
+        setError(submitError.message || 'Could not reset your password.')
+      } finally {
+        setLoading(false)
+      }
       return
     }
     if (signup && form.name.trim().length < 2) return setError('Please enter your full name.')
@@ -66,22 +98,27 @@ export default function Auth({ mode = 'login' }) {
       <div className="auth-box">
         {sent ? <>
           <span className="auth-success-icon"><Check size={22}/></span>
-          <h1>Password recovery is not connected yet.</h1>
-          <p>The reset flow is ready to connect to the LearnHub API for <b>{form.email}</b>.</p>
+          <h1>Check your email.</h1>
+          <p>If an account exists for that address, password reset instructions will be sent. Check your spam folder too.</p>
+          <Link className="button-primary auth-submit" to="/login/">Back to log in</Link>
+        </> : resetComplete ? <>
+          <span className="auth-success-icon"><Check size={22}/></span>
+          <h1>Password updated.</h1>
+          <p>You can now sign in with your new password.</p>
           <Link className="button-primary auth-submit" to="/login/">Back to log in</Link>
         </> : <>
-          <div className="section-kicker">{admin ? 'LEARNHUB ADMINISTRATION' : signup ? 'YOUR NEXT CHAPTER STARTS HERE' : forgot ? 'ACCOUNT RECOVERY' : 'WELCOME BACK'}</div>
-          <h1>{admin ? 'Admin sign in' : signup ? 'Create your account' : forgot ? 'Reset your password' : 'Good to see you.'}</h1>
-          <p className="auth-sub">{admin ? 'Sign in with your provisioned administrator account.' : signup ? 'A calmer semester is just around the corner.' : 'Your next lesson is waiting right where you left it.'}</p>
+          <div className="section-kicker">{admin ? 'LEARNHUB ADMINISTRATION' : signup ? 'YOUR NEXT CHAPTER STARTS HERE' : forgot || reset ? 'ACCOUNT RECOVERY' : 'WELCOME BACK'}</div>
+          <h1>{admin ? 'Admin sign in' : signup ? 'Create your account' : forgot ? 'Reset your password' : reset ? 'Choose a new password' : 'Good to see you.'}</h1>
+          <p className="auth-sub">{admin ? 'Sign in with your provisioned administrator account.' : signup ? 'A calmer semester is just around the corner.' : forgot ? 'Enter your account email and we’ll send a reset link if an account matches.' : reset ? 'Choose a new password with at least 12 characters.' : 'Your next lesson is waiting right where you left it.'}</p>
           <form onSubmit={submit}>
             {signup && <label className="auth-field"><span>FULL NAME</span><div><input required minLength={2} maxLength={160} value={form.name} onChange={event => setForm({ ...form, name: event.target.value })} placeholder="e.g. Ananya Sharma"/></div></label>}
-            <label className="auth-field"><span>EMAIL ADDRESS</span><div><Mail size={17}/><input required type="email" maxLength={320} value={form.email} onChange={event => setForm({ ...form, email: event.target.value })} placeholder="you@university.edu"/></div></label>
-            {!forgot && <label className="auth-field"><span>PASSWORD</span><div><LockKeyhole size={17}/><input required minLength={signup ? 12 : 1} maxLength={256} type={visible ? 'text' : 'password'} value={form.password} onChange={event => setForm({ ...form, password: event.target.value })} placeholder={signup ? 'At least 12 characters' : 'Your password'}/><button type="button" className="icon-button" onClick={() => setVisible(!visible)} aria-label="Toggle password visibility">{visible ? <EyeOff size={17}/> : <Eye size={17}/>}</button></div></label>}
-            {!signup && !forgot && !admin && <div className="forgot-row"><span>Keep your learning in sync.</span><Link to="/forgot-password/">Forgot password?</Link></div>}
+            {(signup || forgot) && <label className="auth-field"><span>EMAIL ADDRESS</span><div><Mail size={17}/><input required type="email" maxLength={320} value={form.email} onChange={event => setForm({ ...form, email: event.target.value })} placeholder="you@university.edu"/></div></label>}
+            {(!forgot) && <label className="auth-field"><span>{reset ? 'NEW PASSWORD' : 'PASSWORD'}</span><div><LockKeyhole size={17}/><input required minLength={signup || reset ? 12 : 1} maxLength={256} autoComplete={reset ? 'new-password' : signup ? 'new-password' : 'current-password'} type={visible ? 'text' : 'password'} value={form.password} onChange={event => setForm({ ...form, password: event.target.value })} placeholder={signup || reset ? 'At least 12 characters' : 'Your password'}/><button type="button" className="icon-button" onClick={() => setVisible(!visible)} aria-label="Toggle password visibility">{visible ? <EyeOff size={17}/> : <Eye size={17}/>}</button></div></label>}
+            {!signup && !forgot && !reset && !admin && <div className="forgot-row"><span>Keep your learning in sync.</span><Link to="/forgot-password/">Forgot password?</Link></div>}
             {error && <div className="auth-error" role="alert">{error}</div>}
-            <button className="button-primary auth-submit" type="submit" disabled={loading}>{loading ? 'Please wait…' : forgot ? 'Prepare reset request' : signup ? 'Create account' : 'Log in'} <ArrowUpRight size={16}/></button>
+            <button className="button-primary auth-submit" type="submit" disabled={loading}>{loading ? 'Please wait…' : forgot ? 'Send reset link' : reset ? 'Update password' : signup ? 'Create account' : 'Log in'} <ArrowUpRight size={16}/></button>
           </form>
-          {!admin && <div className="auth-switch">{signup ? 'Already have an account?' : forgot ? 'Remember your password?' : 'New to LearnHub?'} <Link to={signup || forgot ? '/login/' : '/signup/'}>{signup || forgot ? 'Log in' : 'Create your account'}</Link></div>}
+          {!admin && <div className="auth-switch">{signup ? 'Already have an account?' : forgot || reset ? 'Remember your password?' : 'New to LearnHub?'} <Link to={signup || forgot || reset ? '/login/' : '/signup/'}>{signup || forgot || reset ? 'Log in' : 'Create your account'}</Link></div>}
           <div className="auth-demo-note">{admin ? 'Admin access is managed by the deployment administrator.' : 'Administrator accounts are provisioned by the deployment administrator.'}</div>
         </>}
       </div>

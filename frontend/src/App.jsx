@@ -27,6 +27,7 @@ export default function App() {
     <Route path="/admin/login/" element={<Auth mode="admin"/>}/>
     <Route path="/signup/" element={<Auth mode="signup"/>}/>
     <Route path="/forgot-password/" element={<Auth mode="forgot"/>}/>
+    <Route path="/reset-password/" element={<Auth mode="reset"/>}/>
     <Route element={<StudentLayout/>}>
       <Route path="/dashboard/" element={<Dashboard/>}/>
       <Route path="/courses/" element={<Courses/>}/>
