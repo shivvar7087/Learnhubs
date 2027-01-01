@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { AuthProvider, useAuth } from './context/AuthContext'
+import { AuthProvider } from './context/AuthContext'
 import { ThemeProvider } from './context/ThemeContext'
 import StudentLayout from './layouts/StudentLayout'
 import Dashboard from './pages/Dashboard'
@@ -13,12 +13,6 @@ import Auth from './pages/Auth'
 import Admin from './pages/Admin'
 import Quantum from './pages/Quantum'
 import { ContentProvider } from './context/ContentContext'
-
-function AdminOnly() {
-  const { user, authReady } = useAuth()
-  if (!authReady) return <div className="page-loading" role="status">Checking your account…</div>
-  return user?.isAdmin ? <Admin/> : <Navigate to="/admin/login/" replace/>
-}
 
 export default function App() {
   return <ThemeProvider><AuthProvider><ContentProvider><Routes>
@@ -36,7 +30,7 @@ export default function App() {
       <Route path="/materials/" element={<Materials/>}/>
       <Route path="/papers/" element={<Papers/>}/>
       <Route path="/profile/" element={<Profile/>}/>
-      <Route path="/admin/" element={<AdminOnly/>}/>
+      <Route path="/admin/" element={<Admin/>}/>
     </Route>
     <Route path="*" element={<Navigate to="/dashboard/" replace/>}/>
   </Routes></ContentProvider></AuthProvider></ThemeProvider>

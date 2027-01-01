@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import Sidebar from '../components/Sidebar'
 import { Bell, ChevronRight, Menu, Moon, Search, Sun, UserRound, LogOut, BookOpen, Library, FileText, Atom, LayoutDashboard } from '../components/Icons'
 import { useAuth } from '../context/AuthContext'
@@ -23,11 +23,7 @@ export default function StudentLayout() {
   const { dark, toggleTheme } = useTheme()
   const { user, authReady, logout } = useAuth()
   const { courses, materials } = useContent()
-  if (!authReady) return <div className="page-loading" role="status">Checking your account…</div>
-  if (!user && location.pathname !== '/dashboard/' && location.pathname !== '/admin/') {
-    const next = `${location.pathname}${location.search}`
-    return <Navigate to={`/login/?next=${encodeURIComponent(next)}`} replace/>
-  }
+  if (!authReady) return <div className="page-loading" role="status">Loading LearnHubs…</div>
   const profileDetails = readUserData('learnhub-profile', user, {})
   const profileFields = [user?.name, user?.email, profileDetails?.phone, profileDetails?.university, profileDetails?.branch, profileDetails?.semester]
   const profileCompletion = Math.round(profileFields.filter(value => String(value || '').trim()).length / profileFields.length * 100)
