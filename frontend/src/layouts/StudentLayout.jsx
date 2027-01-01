@@ -23,7 +23,7 @@ export default function StudentLayout() {
   const { dark, toggleTheme } = useTheme()
   const { user, authReady, logout } = useAuth()
   const { courses, materials } = useContent()
-  if (!authReady) return <div className="page-loading" role="status">Loading LearnHubs…</div>
+  if (!authReady) return <div className="page-loading" role="status">Checking your account…</div>
   const profileDetails = readUserData('learnhub-profile', user, {})
   const profileFields = [user?.name, user?.email, profileDetails?.phone, profileDetails?.university, profileDetails?.branch, profileDetails?.semester]
   const profileCompletion = Math.round(profileFields.filter(value => String(value || '').trim()).length / profileFields.length * 100)
