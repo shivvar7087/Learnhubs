@@ -24,7 +24,7 @@ export default function StudentLayout() {
   const { user, authReady, logout } = useAuth()
   const { courses, materials } = useContent()
   if (!authReady) return <div className="page-loading" role="status">Checking your account…</div>
-  if (!user && location.pathname !== '/admin/') {
+  if (!user && location.pathname !== '/dashboard/' && location.pathname !== '/admin/') {
     const next = `${location.pathname}${location.search}`
     return <Navigate to={`/login/?next=${encodeURIComponent(next)}`} replace/>
   }
@@ -81,7 +81,9 @@ export default function StudentLayout() {
               <div className="account-popover-user"><span className="avatar avatar-blue">{user?.name?.trim()?.[0]?.toUpperCase() || 'S'}</span><span><b>{user?.name || 'Student account'}</b><small>{user?.email || 'No email added'}</small>{profileDetails?.phone && <small>{profileDetails.phone}</small>}<small>{profileDetails?.branch || 'CSE'} · Semester {profileDetails?.semester || '1'}</small></span></div>
               <Link className="account-profile-progress" role="menuitem" to="/profile/" onClick={() => setShowAccountMenu(false)}><span><b>Profile completion</b><strong>{profileCompletion}%</strong></span><i><span style={{ width: `${profileCompletion}%` }}/></i></Link>
               <nav className="account-quick-links" aria-label="Quick navigation">{accountLinks.map(({ label, path, icon: Icon }) => <Link role="menuitem" key={path} to={path} onClick={() => setShowAccountMenu(false)}><Icon size={15}/>{label}</Link>)}</nav>
-              <button role="menuitem" onClick={() => { setShowAccountMenu(false); logout(); navigate('/') }}><LogOut size={16}/> Sign out</button>
+              {user
+                ? <button role="menuitem" onClick={() => { setShowAccountMenu(false); logout(); navigate('/') }}><LogOut size={16}/> Sign out</button>
+                : <Link role="menuitem" to="/login/" onClick={() => setShowAccountMenu(false)}><LogOut size={16}/> Sign in</Link>}
             </div>}
           </div>
         </div>
